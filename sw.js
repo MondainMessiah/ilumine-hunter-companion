@@ -1,5 +1,4 @@
-
-const CACHE_NAME = 'ilumine-hunter-v2';
+const CACHE_NAME = 'ilumine-hunter-v3';
 
 const FILES = [
   './',
@@ -9,7 +8,6 @@ const FILES = [
   './manifest.webmanifest'
 ];
 
-// Install the new service worker
 self.addEventListener('install', event => {
   self.skipWaiting();
 
@@ -20,7 +18,6 @@ self.addEventListener('install', event => {
   );
 });
 
-// Remove old cached versions
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
@@ -35,7 +32,6 @@ self.addEventListener('activate', event => {
   );
 });
 
-// Always check the network first for app files
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
 
