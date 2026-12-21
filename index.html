@@ -20,15 +20,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
 
-  <link
-    rel="manifest"
-    href="./manifest.webmanifest"
-  >
+  <link rel="manifest" href="./manifest.webmanifest">
 
-  <link
-    rel="stylesheet"
-    href="./styles.css?v=6"
-  >
+  <link rel="stylesheet" href="./styles.css?v=7">
 
   <title>Ilumine Hunter Companion</title>
 </head>
@@ -99,19 +93,13 @@
         aria-label="Search creatures and bosses"
       >
 
-      <select
-        id="kind"
-        aria-label="Filter creature type"
-      >
+      <select id="kind" aria-label="Filter creature type">
         <option value="all">All entries</option>
         <option value="boss">Bosses</option>
         <option value="creature">Creatures</option>
       </select>
 
-      <select
-        id="element"
-        aria-label="Filter elemental weakness"
-      >
+      <select id="element" aria-label="Filter elemental weakness">
         <option value="all">Any weakness</option>
         <option value="Physical">Physical</option>
         <option value="Fire">Fire</option>
@@ -122,10 +110,7 @@
         <option value="Death">Death</option>
       </select>
 
-      <select
-        id="sort"
-        aria-label="Sort creatures"
-      >
+      <select id="sort" aria-label="Sort creatures">
         <option value="name">Name A–Z</option>
         <option value="hp">Highest HP</option>
         <option value="xp">Highest XP</option>
@@ -140,31 +125,21 @@
       <span>⚪ Not listed</span>
     </div>
 
-    <section
-      id="grid"
-      class="grid"
-      aria-live="polite"
-    >
-
+    <section id="grid" class="grid" aria-live="polite">
       <p class="loading">
         Loading creature archive…
       </p>
-
     </section>
 
-    <p
-      id="empty"
-      class="empty"
-      hidden
-    >
+    <p id="empty" class="empty" hidden>
       No matching creatures found.
     </p>
 
     <p class="note">
       Creature information is supplied by TibiaData.
       Elemental relationships describe weaknesses,
-      resistances and immunities. Numerical damage
-      percentages are displayed when supplied by the API.
+      resistances and immunities. These categories
+      are not numerical damage percentages.
       Always verify critical hunting decisions in-game.
     </p>
 
@@ -191,7 +166,7 @@
 
   </dialog>
 
-  <script src="./app.js?v=6"></script>
+  <script src="./app.js?v=7"></script>
 
 </body>
 
