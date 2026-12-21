@@ -1,3 +1,4 @@
+
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
 
 :root {
@@ -11,6 +12,22 @@
   --green: #8bd0a0;
   --red: #e58c80;
   --grey: #a0a8ae;
+  --charm-purple: #c69aff;
+
+  /* Element colours */
+  --physical: #c5cbd3;
+  --fire: #ff805c;
+  --earth: #a9c96d;
+  --energy: #55d9ed;
+  --ice: #91caff;
+  --holy: #ffd36e;
+  --death: #bd8cff;
+
+  /* Effectiveness status colours */
+  --status-weak: #20cf55;
+  --status-normal: #f2c900;
+  --status-resist: #ef4545;
+  --status-immune: #777f87;
 }
 
 * {
@@ -282,9 +299,13 @@ h2 {
   color: var(--grey);
 }
 
+/* ALL CHARM TEXT IS PURPLE */
+
 .charm-value {
-  color: var(--green);
+  color: var(--charm-purple) !important;
 }
+
+/* DAMAGE CHIPS */
 
 .damage-percentages {
   display: flex;
@@ -297,6 +318,7 @@ h2 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   border: 1px solid currentColor;
   border-radius: 4px;
   padding: 3px 5px;
@@ -306,29 +328,67 @@ h2 {
   white-space: nowrap;
 }
 
-.damage-chip.weak,
-.mods .weak {
-  color: var(--green);
+/* Element identity colours */
+
+.element-physical {
+  color: var(--physical);
 }
 
-.damage-chip.neutral,
-.mods .neutral {
-  color: var(--gold);
+.element-fire {
+  color: var(--fire);
 }
 
-.damage-chip.resist,
-.mods .resist {
-  color: var(--red);
+.element-earth {
+  color: var(--earth);
 }
 
-.damage-chip.immune,
-.mods .immune {
-  color: var(--grey);
-  border-color: #727d85;
+.element-energy {
+  color: var(--energy);
 }
 
-.damage-chip.unknown,
-.mods .unknown {
+.element-ice {
+  color: var(--ice);
+}
+
+.element-holy {
+  color: var(--holy);
+}
+
+.element-death {
+  color: var(--death);
+}
+
+/* Small dot communicates damage effectiveness,
+   without replacing each element's own colour. */
+
+.damage-chip.weak::before,
+.damage-chip.neutral::before,
+.damage-chip.resist::before,
+.damage-chip.immune::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+}
+
+.damage-chip.weak::before {
+  background: var(--status-weak);
+}
+
+.damage-chip.neutral::before {
+  background: var(--status-normal);
+}
+
+.damage-chip.resist::before {
+  background: var(--status-resist);
+}
+
+.damage-chip.immune::before {
+  background: var(--status-immune);
+}
+
+.damage-chip.unknown {
   color: var(--muted);
 }
 
@@ -461,8 +521,56 @@ dialog::backdrop {
   font-weight: 700;
 }
 
+/* Damage status colours in detail percentage column */
+
+.mods .weak {
+  color: var(--green);
+}
+
+.mods .neutral {
+  color: var(--gold);
+}
+
+.mods .resist {
+  color: var(--red);
+}
+
 .mods .immune {
   color: var(--grey);
+}
+
+.mods .unknown {
+  color: var(--muted);
+}
+
+/* Element colours in damage type column */
+
+.mods td:first-child.element-physical {
+  color: var(--physical);
+}
+
+.mods td:first-child.element-fire {
+  color: var(--fire);
+}
+
+.mods td:first-child.element-earth {
+  color: var(--earth);
+}
+
+.mods td:first-child.element-energy {
+  color: var(--energy);
+}
+
+.mods td:first-child.element-ice {
+  color: var(--ice);
+}
+
+.mods td:first-child.element-holy {
+  color: var(--holy);
+}
+
+.mods td:first-child.element-death {
+  color: var(--death);
 }
 
 /* RESPONSIVE LAYOUT */
