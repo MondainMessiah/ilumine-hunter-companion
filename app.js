@@ -1,3 +1,4 @@
+
 'use strict';
 
 /*
@@ -7,7 +8,7 @@
  */
 
 const API = 'https://api.tibiadata.com/v5';
-const ELEMENTAL_DATA_URL = './data/creatures.json?v=9';
+const ELEMENTAL_DATA_URL = './data/creatures.json?v=11';
 
 const ELEMENT_KEYS = [
   'physical', 'fire', 'earth', 'energy', 'ice', 'holy', 'death'
@@ -31,6 +32,15 @@ const CHARM_BY_ELEMENT = {
   ice: 'Freeze',
   holy: 'Divine Wrath',
   death: 'Curse'
+};
+
+/*
+ * Verified TibiaData-to-TibiaWiki name differences.
+ */
+const ELEMENTAL_ALIASES = {
+  'ancient scarabs': 'ancient scarab',
+  'angry sugar fairies': 'angry sugar fairy',
+  'animated feathers': 'animated feather'
 };
 
 const PAGE_SIZE = 30;
@@ -109,7 +119,7 @@ function normalizeName(value) {
 
 /*
  * Generate common singular forms.
- * Exact matches are always tried first.
+ * Exact matches and explicit aliases are preferred.
  */
 function singularNameCandidates(value) {
   const name = normalizeName(value);
@@ -132,19 +142,33 @@ function singularNameCandidates(value) {
   return [...new Set(candidates)].filter(Boolean);
 }
 
+/*
+ * Match local elemental records to TibiaData creatures.
+ */
 function findElementalRecord(creature) {
   const names = [
     creature.name,
     creature.race
   ].filter(Boolean);
 
-  // First: exact matches.
+  // 1. Exact matches.
   for (const name of names) {
     const exact = elementalData.get(normalizeName(name));
     if (exact) return exact;
   }
 
-  // Second: common singular forms.
+  // 2. Explicit verified aliases.
+  for (const name of names) {
+    const normalized = normalizeName(name);
+    const alias = ELEMENTAL_ALIASES[normalized];
+
+    if (alias) {
+      const match = elementalData.get(alias);
+      if (match) return match;
+    }
+  }
+
+  // 3. Common singular forms.
   for (const name of names) {
     for (const candidate of singularNameCandidates(name)) {
       const match = elementalData.get(candidate);
@@ -195,9 +219,12 @@ function applyElementalData(creature) {
   }
 
   creature.modifiers = match.modifiers;
+
   creature.immunities = Array.isArray(match.immunities)
     ? match.immunities
-    : ELEMENT_KEYS.filter(key => Number(match.modifiers[key]) === 0);
+    : ELEMENT_KEYS.filter(
+        key => Number(match.modifiers[key]) === 0
+      );
 
   creature.elementalDataMissing = false;
 }
@@ -255,7 +282,9 @@ function bestElementInfo(creature) {
 
   if (!values.length) return null;
 
-  const maximum = Math.max(...values.map(item => item.value));
+  const maximum = Math.max(
+    ...values.map(item => item.value)
+  );
 
   return {
     value: maximum,
@@ -304,7 +333,10 @@ function cardCharms(creature) {
   if (!creature.modifiers) return 'Data unavailable';
 
   const charms = bestCharms(creature);
-  return charms.length ? charms.join(', ') : 'No effective charm';
+
+  return charms.length
+    ? charms.join(', ')
+    : 'No effective charm';
 }
 
 function damageChips(creature) {
@@ -331,7 +363,9 @@ async function fetchJson(url) {
     headers: { Accept: 'application/json' }
   });
 
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
 
   const data = await response.json();
 
@@ -429,6 +463,7 @@ function updateCard(creature) {
       <div class="card-data-line">
         <span class="card-label">DAMAGE TAKEN:</span>
       </div>
+
       <div class="damage-percentages">
         ${damageChips(creature)}
       </div>
@@ -458,11 +493,13 @@ function filteredCreatures() {
 
   if (kind === 'boss') {
     results = results.filter(creature =>
-      /boss/i.test(creature.kind) || /boss/i.test(creature.name)
+      /boss/i.test(creature.kind) ||
+      /boss/i.test(creature.name)
     );
   } else if (kind === 'creature') {
     results = results.filter(creature =>
-      !/boss/i.test(creature.kind) && !/boss/i.test(creature.name)
+      !/boss/i.test(creature.kind) &&
+      !/boss/i.test(creature.name)
     );
   }
 
@@ -477,9 +514,11 @@ function filteredCreatures() {
     if (sort === 'hp') {
       return (Number(b.hp) || 0) - (Number(a.hp) || 0);
     }
+
     if (sort === 'xp') {
       return (Number(b.xp) || 0) - (Number(a.xp) || 0);
     }
+
     return a.name.localeCompare(b.name);
   });
 
@@ -487,13 +526,17 @@ function filteredCreatures() {
 }
 
 function updateProgress() {
-  const loaded = creatures.filter(creature => creature.loaded).length;
+  const loaded = creatures.filter(
+    creature => creature.loaded
+  ).length;
+
   const matched = creatures.filter(
     creature => !creature.elementalDataMissing
   ).length;
 
   if ($('count')) {
-    $('count').textContent = creatures.length.toLocaleString();
+    $('count').textContent =
+      creatures.length.toLocaleString();
   }
 
   const progress = $('load-progress');
@@ -573,7 +616,12 @@ function observeMore(sentinel, total) {
       }
     };
 
-    window.addEventListener('scroll', scrollFallback, { passive: true });
+    window.addEventListener(
+      'scroll',
+      scrollFallback,
+      { passive: true }
+    );
+
     return;
   }
 
@@ -589,7 +637,11 @@ function observeMore(sentinel, total) {
 function loadMore(total) {
   if (visibleCount >= total) return;
 
-  visibleCount = Math.min(visibleCount + PAGE_SIZE, total);
+  visibleCount = Math.min(
+    visibleCount + PAGE_SIZE,
+    total
+  );
+
   render();
 }
 
@@ -598,7 +650,9 @@ function render() {
 
   const results = filteredCreatures();
 
-  $('shown').textContent = results.length.toLocaleString();
+  $('shown').textContent =
+    results.length.toLocaleString();
+
   $('grid').innerHTML = '';
   $('empty').hidden = !!results.length;
 
@@ -612,9 +666,14 @@ function render() {
 
   visible.forEach(creature => {
     const card = document.createElement('article');
+
     card.className = 'creature';
     card.dataset.race = creature.race;
-    card.addEventListener('click', () => openCreature(creature));
+
+    card.addEventListener(
+      'click',
+      () => openCreature(creature)
+    );
 
     $('grid').appendChild(card);
     updateCard(creature);
@@ -622,21 +681,28 @@ function render() {
 
   if (visible.length < results.length) {
     const sentinel = document.createElement('div');
+
     sentinel.id = 'load-more-sentinel';
     sentinel.className = 'loading';
-    sentinel.textContent = 'Scroll down to load more creatures…';
+    sentinel.textContent =
+      'Scroll down to load more creatures…';
 
     $('grid').appendChild(sentinel);
     observeMore(sentinel, results.length);
   } else {
     const finished = document.createElement('p');
+
     finished.className = 'loading';
-    finished.textContent = 'All matching creatures displayed.';
+    finished.textContent =
+      'All matching creatures displayed.';
+
     $('grid').appendChild(finished);
   }
 
   loadDetailsBatch(
-    visible.filter(creature => !creature.loaded && !creature.loading)
+    visible.filter(
+      creature => !creature.loaded && !creature.loading
+    )
   );
 
   updateProgress();
@@ -646,7 +712,11 @@ function displayList(values) {
   if (!values.length) return 'Not listed';
 
   return values.map(value =>
-    esc(typeof value === 'string' ? value : value?.name || JSON.stringify(value))
+    esc(
+      typeof value === 'string'
+        ? value
+        : value?.name || JSON.stringify(value)
+    )
   ).join(', ');
 }
 
@@ -654,8 +724,12 @@ function showDetails(creature) {
   const rows = ELEMENT_KEYS.map(key => {
     const value = modifierValue(creature, key);
     const cls = modifierClass(value);
-    const label = key.charAt(0).toUpperCase() + key.slice(1);
-    const display = value === null ? 'Data unavailable' : `${value}%`;
+
+    const label =
+      key.charAt(0).toUpperCase() + key.slice(1);
+
+    const display =
+      value === null ? 'Data unavailable' : `${value}%`;
 
     return `
       <tr>
@@ -666,9 +740,11 @@ function showDetails(creature) {
   }).join('');
 
   const image = creature.image
-    ? `<img src="${esc(creature.image)}"
+    ? `<img
+         src="${esc(creature.image)}"
          alt="${esc(creature.name)}"
-         class="detail-art">`
+         class="detail-art"
+       >`
     : '';
 
   const extraRows = [
@@ -688,8 +764,11 @@ function showDetails(creature) {
 
   $('detail-content').innerHTML = `
     <div class="kind">${esc(creature.kind || 'CREATURE')}</div>
+
     ${image}
+
     <h2 class="detail-title">${esc(creature.name)}</h2>
+
     <p class="detail-sub">
       Creature information from TibiaData and elemental percentages from the local creature database.
     </p>
@@ -699,10 +778,12 @@ function showDetails(creature) {
         <small>HIT POINTS</small>
         <b>${fmt(creature.hp)}</b>
       </div>
+
       <div>
         <small>EXPERIENCE</small>
         <b>${fmt(creature.xp)}</b>
       </div>
+
       <div>
         <small>BEST ELEMENT</small>
         <b>${esc(bestElementText(creature))}</b>
@@ -710,12 +791,17 @@ function showDetails(creature) {
     </div>
 
     <h3 class="detail-heading">Damage taken by element</h3>
+
     <p class="detail-sub">
       Above 100% = weak · 100% = normal · below 100% = resistant · 0% = immune
     </p>
+
     <table class="mods">
       <thead>
-        <tr><th>Damage type</th><th>Percentage</th></tr>
+        <tr>
+          <th>Damage type</th>
+          <th>Percentage</th>
+        </tr>
       </thead>
       <tbody>${rows}</tbody>
     </table>
@@ -788,16 +874,28 @@ async function openCreature(creature) {
     updateCard(creature);
     updateProgress();
 
-    if (currentCreature === creature && $('detail').open) {
+    if (
+      currentCreature === creature &&
+      $('detail').open
+    ) {
       showDetails(creature);
     }
   } catch (error) {
     $('detail-content').innerHTML = `
       <h2 class="detail-title">${esc(creature.name)}</h2>
+
       <p class="detail-sub">
-        Could not load creature information: ${esc(error.message)}
+        Could not load creature information:
+        ${esc(error.message)}
       </p>
-      <button class="close" type="button" onclick="retryCreature()">Retry</button>
+
+      <button
+        class="close"
+        type="button"
+        onclick="retryCreature()"
+      >
+        Retry
+      </button>
     `;
   }
 }
@@ -830,7 +928,9 @@ async function load() {
     const list = listFrom(data);
 
     if (!list.length) {
-      throw new Error('The API returned no creature list.');
+      throw new Error(
+        'The API returned no creature list.'
+      );
     }
 
     creatures = list
@@ -840,6 +940,7 @@ async function load() {
     creatures.forEach(applyElementalData);
 
     visibleCount = PAGE_SIZE;
+
     render();
     updateProgress();
 
@@ -876,7 +977,10 @@ $('refresh')?.addEventListener('click', () => {
   load();
 });
 
-$('close').addEventListener('click', () => $('detail').close());
+$('close').addEventListener(
+  'click',
+  () => $('detail').close()
+);
 
 $('detail').addEventListener('click', event => {
   if (event.target === $('detail')) {
@@ -888,6 +992,8 @@ load();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker
+      .register('./sw.js')
+      .catch(() => {});
   });
 }
