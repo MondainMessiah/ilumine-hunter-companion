@@ -8,7 +8,7 @@
  */
 
 const API = 'https://api.tibiadata.com/v5';
-const ELEMENTAL_DATA_URL = './data/creatures.json?v=12';
+const ELEMENTAL_DATA_URL = './data/creatures.json?v=13';
 
 const ELEMENT_KEYS = [
   'physical', 'fire', 'earth', 'energy', 'ice', 'holy', 'death'
@@ -37,7 +37,9 @@ const CHARM_BY_ELEMENT = {
 const ELEMENTAL_ALIASES = {
   'ancient scarabs': 'ancient scarab',
   'angry sugar fairies': 'angry sugar fairy',
-  'animated feathers': 'animated feather'
+  'animated feathers': 'animated feather',
+  'acolytes of the cult': 'acolyte of the cult',
+  'adepts of the cult': 'adept of the cult'
 };
 
 const PAGE_SIZE = 30;
@@ -114,9 +116,6 @@ function normalizeName(value) {
     .replace(/\s+/g, ' ');
 }
 
-/*
- * Singularise an individual word.
- */
 function singularizeWord(word) {
   if (word.length <= 2) return word;
 
@@ -135,25 +134,16 @@ function singularizeWord(word) {
   return word;
 }
 
-/*
- * Generate singular forms for every word in a name.
- * Example:
- * "acolytes of the cult"
- * becomes "acolyte of the cult".
- */
 function singularNameCandidates(value) {
   const name = normalizeName(value);
   if (!name) return [];
 
   const words = name.split(' ');
   const singularWords = words.map(singularizeWord);
-
   const candidates = [];
 
-  // Singularise every word that needs it.
   candidates.push(singularWords.join(' '));
 
-  // Also try changing one word at a time.
   words.forEach((word, index) => {
     const singular = singularizeWord(word);
 
@@ -168,9 +158,6 @@ function singularNameCandidates(value) {
     .filter(candidate => candidate && candidate !== name);
 }
 
-/*
- * Match local elemental records to TibiaData creatures.
- */
 function findElementalRecord(creature) {
   const names = [
     creature.name,
@@ -193,7 +180,7 @@ function findElementalRecord(creature) {
     }
   }
 
-  // 3. Singularise individual words.
+  // 3. Singular forms of individual words.
   for (const name of names) {
     for (const candidate of singularNameCandidates(name)) {
       const match = elementalData.get(candidate);
