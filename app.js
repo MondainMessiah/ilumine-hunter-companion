@@ -2,7 +2,7 @@
 'use strict';
 
 const API = 'https://api.tibiadata.com/v5';
-const ELEMENTAL_DATA_URL = './data/creatures.json?v=15';
+const ELEMENTAL_DATA_URL = './data/creatures.json?v=16';
 
 const ELEMENT_KEYS = [
   'physical', 'fire', 'earth', 'energy', 'ice', 'holy', 'death'
@@ -310,44 +310,32 @@ function bestElementInfo(creature) {
   };
 }
 
-/* COLOURED ELEMENT BOXES */
-
-function elementBoxes(keys, extraClass = '') {
-  if (!keys.length) return '';
-
-  return keys.map(key => {
-    const label = key.charAt(0).toUpperCase() + key.slice(1);
-
-    return `
-      <span class="element-box element-${key} ${extraClass}">
-        ${label}
-      </span>
-    `;
-  }).join('');
-}
+/* ELEMENT BOXES */
 
 function bestElementText(creature) {
   const best = bestElementInfo(creature);
 
   if (!best) {
     return creature.elementalDataMissing
-      ? '<span class="element-unavailable">Data unavailable</span>'
-      : '<span class="element-unavailable">No effective damage</span>';
+      ? '<span class="damage-chip unknown">Data unavailable</span>'
+      : '<span class="damage-chip unknown">No effective damage</span>';
   }
 
   return `
     <span class="element-boxes">
-      ${elementBoxes(best.elements)}
-      <span class="element-box element-percentage">
-        ${best.value}%
-      </span>
+      ${best.elements.map(key => `
+        <span class="damage-chip element-${key} weak">
+          ${key.charAt(0).toUpperCase() + key.slice(1)}
+        </span>
+      `).join('')}
+      <span class="damage-chip weak">${best.value}%</span>
     </span>
   `;
 }
 
 function cardImmunities(creature) {
   if (!creature.modifiers) {
-    return '<span class="element-unavailable">Data unavailable</span>';
+    return '<span class="damage-chip unknown">Data unavailable</span>';
   }
 
   const immune = ELEMENT_KEYS.filter(
@@ -360,7 +348,11 @@ function cardImmunities(creature) {
 
   return `
     <span class="element-boxes">
-      ${elementBoxes(immune, 'immune-box')}
+      ${immune.map(key => `
+        <span class="damage-chip element-${key} immune">
+          ${key.charAt(0).toUpperCase() + key.slice(1)}
+        </span>
+      `).join('')}
     </span>
   `;
 }
@@ -404,6 +396,8 @@ function damageChips(creature) {
     `;
   }).join('');
 }
+
+/* API REQUESTS */
 
 async function fetchJson(url) {
   const response = await fetch(url, {
@@ -640,6 +634,8 @@ async function loadDetailsBatch(items) {
     updateProgress();
   }
 }
+
+/* PAGINATION */
 
 function stopObserving() {
   if (observer) observer.disconnect();
