@@ -8,7 +8,7 @@
  */
 
 const API = 'https://api.tibiadata.com/v5';
-const ELEMENTAL_DATA_URL = './data/creatures.json?v=11';
+const ELEMENTAL_DATA_URL = './data/creatures.json?v=12';
 
 const ELEMENT_KEYS = [
   'physical', 'fire', 'earth', 'energy', 'ice', 'holy', 'death'
@@ -34,9 +34,6 @@ const CHARM_BY_ELEMENT = {
   death: 'Curse'
 };
 
-/*
- * Verified TibiaData-to-TibiaWiki name differences.
- */
 const ELEMENTAL_ALIASES = {
   'ancient scarabs': 'ancient scarab',
   'angry sugar fairies': 'angry sugar fairy',
@@ -118,28 +115,57 @@ function normalizeName(value) {
 }
 
 /*
- * Generate common singular forms.
- * Exact matches and explicit aliases are preferred.
+ * Singularise an individual word.
+ */
+function singularizeWord(word) {
+  if (word.length <= 2) return word;
+
+  if (word.endsWith('ies')) {
+    return word.slice(0, -3) + 'y';
+  }
+
+  if (word.endsWith('ses')) {
+    return word.slice(0, -2);
+  }
+
+  if (word.endsWith('s') && !word.endsWith('ss')) {
+    return word.slice(0, -1);
+  }
+
+  return word;
+}
+
+/*
+ * Generate singular forms for every word in a name.
+ * Example:
+ * "acolytes of the cult"
+ * becomes "acolyte of the cult".
  */
 function singularNameCandidates(value) {
   const name = normalizeName(value);
   if (!name) return [];
 
+  const words = name.split(' ');
+  const singularWords = words.map(singularizeWord);
+
   const candidates = [];
 
-  if (name.endsWith('ies') && name.length > 3) {
-    candidates.push(name.slice(0, -3) + 'y');
-  }
+  // Singularise every word that needs it.
+  candidates.push(singularWords.join(' '));
 
-  if (name.endsWith('ses') && name.length > 3) {
-    candidates.push(name.slice(0, -2));
-  }
+  // Also try changing one word at a time.
+  words.forEach((word, index) => {
+    const singular = singularizeWord(word);
 
-  if (name.endsWith('s') && !name.endsWith('ss')) {
-    candidates.push(name.slice(0, -1));
-  }
+    if (singular !== word) {
+      const changed = [...words];
+      changed[index] = singular;
+      candidates.push(changed.join(' '));
+    }
+  });
 
-  return [...new Set(candidates)].filter(Boolean);
+  return [...new Set(candidates)]
+    .filter(candidate => candidate && candidate !== name);
 }
 
 /*
@@ -159,8 +185,7 @@ function findElementalRecord(creature) {
 
   // 2. Explicit verified aliases.
   for (const name of names) {
-    const normalized = normalizeName(name);
-    const alias = ELEMENTAL_ALIASES[normalized];
+    const alias = ELEMENTAL_ALIASES[normalizeName(name)];
 
     if (alias) {
       const match = elementalData.get(alias);
@@ -168,7 +193,7 @@ function findElementalRecord(creature) {
     }
   }
 
-  // 3. Common singular forms.
+  // 3. Singularise individual words.
   for (const name of names) {
     for (const candidate of singularNameCandidates(name)) {
       const match = elementalData.get(candidate);
