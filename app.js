@@ -2,7 +2,7 @@
 'use strict';
 
 const API = 'https://api.tibiadata.com/v5';
-const ELEMENTAL_DATA_URL = './data/creatures.json?v=16';
+const ELEMENTAL_DATA_URL = './data/creatures.json?v=17';
 
 const ELEMENT_KEYS = [
   'physical', 'fire', 'earth', 'energy', 'ice', 'holy', 'death'
@@ -153,9 +153,7 @@ function singularNameCandidates(value) {
   const words = name.split(' ');
   const candidates = [];
 
-  candidates.push(
-    words.map(singularizeWord).join(' ')
-  );
+  candidates.push(words.map(singularizeWord).join(' '));
 
   words.forEach((word, index) => {
     const singular = singularizeWord(word);
@@ -310,7 +308,7 @@ function bestElementInfo(creature) {
   };
 }
 
-/* ELEMENT BOXES */
+/* BEST ELEMENTS: EACH BOX INCLUDES ITS OWN PERCENTAGE */
 
 function bestElementText(creature) {
   const best = bestElementInfo(creature);
@@ -324,14 +322,17 @@ function bestElementText(creature) {
   return `
     <span class="element-boxes">
       ${best.elements.map(key => `
-        <span class="damage-chip element-${key} weak">
+        <span class="best-element-chip element-${key}">
+          <span class="element-symbol">✦</span>
           ${key.charAt(0).toUpperCase() + key.slice(1)}
+          ${best.value}%
         </span>
       `).join('')}
-      <span class="damage-chip weak">${best.value}%</span>
     </span>
   `;
 }
+
+/* IMMUNITIES: ONLY DISPLAYED IN THE IMMUNITIES SECTION */
 
 function cardImmunities(creature) {
   if (!creature.modifiers) {
@@ -357,44 +358,69 @@ function cardImmunities(creature) {
   `;
 }
 
+/* BEST CHARMS */
+
 function bestCharms(creature) {
   const best = bestElementInfo(creature);
   if (!best) return [];
 
   return best.elements
-    .map(key => CHARM_BY_ELEMENT[key])
-    .filter(Boolean);
+    .map(key => ({
+      name: CHARM_BY_ELEMENT[key],
+      element: key
+    }))
+    .filter(charm => charm.name);
 }
 
-function cardCharms(creature) {
-  if (!creature.modifiers) return 'Data unavailable';
+function charmBadges(creature) {
+  if (!creature.modifiers) {
+    return '<span class="charm-unavailable">Data unavailable</span>';
+  }
 
   const charms = bestCharms(creature);
 
-  return charms.length
-    ? charms.join(', ')
-    : 'No effective charm';
+  if (!charms.length) {
+    return '<span class="charm-unavailable">No effective charm</span>';
+  }
+
+  return `
+    <span class="charm-list">
+      ${charms.map(charm => `
+        <span class="charm-badge">
+          <span class="charm-symbol">✧</span>
+          ${esc(charm.name)}
+        </span>
+      `).join('')}
+    </span>
+  `;
 }
+
+/* DAMAGE TAKEN: ZERO PERCENTAGES ARE OMITTED */
 
 function damageChips(creature) {
   if (!creature.modifiers) {
     return '<span class="damage-chip unknown">Damage data unavailable</span>';
   }
 
-  return ELEMENT_KEYS.map(key => {
-    const value = modifierValue(creature, key);
-    const cls = modifierClass(value);
-    const display = value === null ? '—' : `${value}%`;
+  return ELEMENT_KEYS
+    .map(key => ({
+      key,
+      value: modifierValue(creature, key)
+    }))
+    .filter(item => item.value !== null && item.value !== 0)
+    .map(item => {
+      const cls = modifierClass(item.value);
 
-    return `
-      <span
-        class="damage-chip element-${key} ${cls}"
-        title="${key}: ${display}"
-      >
-        ${SHORT_ELEMENT[key]} ${display}
-      </span>
-    `;
-  }).join('');
+      return `
+        <span
+          class="damage-chip element-${item.key} ${cls}"
+          title="${item.key}: ${item.value}%"
+        >
+          ${SHORT_ELEMENT[item.key]} ${item.value}%
+        </span>
+      `;
+    })
+    .join('');
 }
 
 /* API REQUESTS */
@@ -514,9 +540,9 @@ function updateCard(creature) {
         ${cardImmunities(creature)}
       </div>
 
-      <div class="card-data-line">
+      <div class="card-data-line charm-line">
         <span class="card-label">BEST CHARMS:</span>
-        <span class="card-value charm-value">${esc(cardCharms(creature))}</span>
+        ${charmBadges(creature)}
       </div>
     </div>
   `;
@@ -783,10 +809,6 @@ function showDetails(creature) {
     ['Location', creature.location]
   ].filter(([, value]) => value != null && value !== '');
 
-  const charmsText = creature.modifiers
-    ? (bestCharms(creature).join(', ') || 'No effective charm')
-    : 'Data unavailable';
-
   $('detail-content').innerHTML = `
     <div class="kind">${esc(creature.kind || 'CREATURE')}</div>
     ${image}
@@ -838,7 +860,9 @@ function showDetails(creature) {
     </div>
 
     <h3 class="detail-heading">Best charms</h3>
-    <p class="detail-sub charm-value">${esc(charmsText)}</p>
+    <div class="detail-charm-panel">
+      ${charmBadges(creature)}
+    </div>
 
     ${creature.weak.length ? `
       <h3 class="detail-heading">TibiaData weakness notes</h3>
