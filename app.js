@@ -9,10 +9,6 @@
 const API = 'https://api.tibiadata.com/v5';
 const ELEMENTAL_DATA_URL = './data/creatures.json?v=9';
 
-const ELEMENTS = [
-  'Physical', 'Fire', 'Earth', 'Energy', 'Ice', 'Holy', 'Death'
-];
-
 const ELEMENT_KEYS = [
   'physical', 'fire', 'earth', 'energy', 'ice', 'holy', 'death'
 ];
@@ -47,7 +43,6 @@ let loadingBatch = false;
 let observer = null;
 let scrollFallback = null;
 let elementalData = new Map();
-let elementalDataError = null;
 
 const detailCache = new Map();
 const inFlight = new Map();
@@ -112,6 +107,54 @@ function normalizeName(value) {
     .replace(/\s+/g, ' ');
 }
 
+/*
+ * Generate common singular forms.
+ * Exact matches are always tried first.
+ */
+function singularNameCandidates(value) {
+  const name = normalizeName(value);
+  if (!name) return [];
+
+  const candidates = [];
+
+  if (name.endsWith('ies') && name.length > 3) {
+    candidates.push(name.slice(0, -3) + 'y');
+  }
+
+  if (name.endsWith('ses') && name.length > 3) {
+    candidates.push(name.slice(0, -2));
+  }
+
+  if (name.endsWith('s') && !name.endsWith('ss')) {
+    candidates.push(name.slice(0, -1));
+  }
+
+  return [...new Set(candidates)].filter(Boolean);
+}
+
+function findElementalRecord(creature) {
+  const names = [
+    creature.name,
+    creature.race
+  ].filter(Boolean);
+
+  // First: exact matches.
+  for (const name of names) {
+    const exact = elementalData.get(normalizeName(name));
+    if (exact) return exact;
+  }
+
+  // Second: common singular forms.
+  for (const name of names) {
+    for (const candidate of singularNameCandidates(name)) {
+      const match = elementalData.get(candidate);
+      if (match) return match;
+    }
+  }
+
+  return null;
+}
+
 function normalize(data) {
   const x = unwrapCreature(data) || {};
   const name = x.name || x.race || x.creature_name || 'Unknown';
@@ -142,9 +185,7 @@ function normalize(data) {
 }
 
 function applyElementalData(creature) {
-  const match =
-    elementalData.get(normalizeName(creature.name)) ||
-    elementalData.get(normalizeName(creature.race));
+  const match = findElementalRecord(creature);
 
   if (!match || !match.modifiers) {
     creature.modifiers = null;
@@ -172,12 +213,11 @@ async function loadElementalData() {
 
   payload.creatures.forEach(record => {
     const key = normalizeName(record.name);
+
     if (key && record.modifiers) {
       elementalData.set(key, record);
     }
   });
-
-  elementalDataError = null;
 }
 
 function normalizedElement(value) {
@@ -187,7 +227,9 @@ function normalizedElement(value) {
 function modifierValue(creature, element) {
   if (!creature.modifiers) return null;
 
-  const value = Number(creature.modifiers[normalizedElement(element)]);
+  const value = Number(
+    creature.modifiers[normalizedElement(element)]
+  );
 
   return Number.isFinite(value) ? value : null;
 }
@@ -637,7 +679,7 @@ function showDetails(creature) {
   ].filter(([, value]) => value != null && value !== '');
 
   const immunityText = creature.modifiers
-    ? (cardImmunities(creature))
+    ? cardImmunities(creature)
     : 'Data unavailable';
 
   const charmsText = creature.modifiers
@@ -775,7 +817,8 @@ async function load() {
     '<p class="loading">Loading creature archive…</p>';
 
   if ($('load-progress')) {
-    $('load-progress').textContent = 'Loading creature and elemental databases…';
+    $('load-progress').textContent =
+      'Loading creature and elemental databases…';
   }
 
   try {
@@ -800,10 +843,6 @@ async function load() {
     render();
     updateProgress();
 
-    if (elementalDataError) {
-      $('load-progress').textContent =
-        'Elemental data could not be loaded. Percentages are unavailable.';
-    }
   } catch (error) {
     $('grid').innerHTML = `
       <p class="loading">
