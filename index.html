@@ -1,53 +1,31 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
-
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1, viewport-fit=cover"
-  >
-
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#11151b">
-
-  <meta
-    name="description"
-    content="Ilumine Hunter Companion - Search Tibia creatures and bosses, compare elemental damage percentages, discover immunities and recommended charms."
-  >
-
+  <meta name="description" content="Ilumine Hunter Companion - Tibia creature and boss hunting database.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
 
   <link rel="manifest" href="./manifest.webmanifest">
-
-  <link rel="stylesheet" href="./styles.css?v=9">
+  <link rel="stylesheet" href="./styles.css?v=10">
 
   <title>Ilumine Hunter Companion</title>
 </head>
-
 <body>
-
   <header>
     <div class="sigil">✦</div>
-
     <div>
       <small>UNOFFICIAL TIBIA COMPANION</small>
-
-      <h1>
-        Ilumine
-        <span>Hunter Companion</span>
-      </h1>
+      <h1>Ilumine <span>Hunter Companion</span></h1>
     </div>
   </header>
 
   <main>
-
     <section class="intro">
       <small>KNOW YOUR PREY</small>
-
       <h2>Plan your next hunt.</h2>
-
       <p>
         Search creatures and bosses, compare all seven
         elemental damage percentages, check immunities
@@ -56,41 +34,17 @@
     </section>
 
     <section class="stats">
-
-      <div>
-        <small>CREATURES LOADED</small>
-        <b id="count">—</b>
-      </div>
-
-      <div>
-        <small>RESULTS</small>
-        <b id="shown">—</b>
-      </div>
-
-      <div>
-        <small>DATA</small>
-        <b class="gold">TibiaWiki + TibiaData</b>
-      </div>
-
+      <div><small>CREATURES LOADED</small><b id="count">—</b></div>
+      <div><small>RESULTS</small><b id="shown">—</b></div>
+      <div><small>DATA</small><b class="gold">TibiaWiki + TibiaData</b></div>
     </section>
 
-    <p
-      id="load-progress"
-      class="note"
-      aria-live="polite"
-    >
+    <p id="load-progress" class="note" aria-live="polite">
       Preparing creature database…
     </p>
 
     <section class="filters">
-
-      <input
-        id="search"
-        type="search"
-        placeholder="Search creatures or bosses…"
-        autocomplete="off"
-        aria-label="Search creatures and bosses"
-      >
+      <input id="search" type="search" placeholder="Search creatures or bosses…" autocomplete="off" aria-label="Search creatures and bosses">
 
       <select id="kind" aria-label="Filter creature type">
         <option value="all">All entries</option>
@@ -114,7 +68,6 @@
         <option value="hp">Highest HP</option>
         <option value="xp">Highest XP</option>
       </select>
-
     </section>
 
     <div class="legend">
@@ -125,14 +78,10 @@
     </div>
 
     <section id="grid" class="grid" aria-live="polite">
-      <p class="loading">
-        Loading creature archive…
-      </p>
+      <p class="loading">Loading creature archive…</p>
     </section>
 
-    <p id="empty" class="empty" hidden>
-      No matching creatures found.
-    </p>
+    <p id="empty" class="empty" hidden>No matching creatures found.</p>
 
     <p class="note">
       Creature information is supplied by TibiaData.
@@ -141,7 +90,6 @@
       selected from the highest available damage percentage.
       Always verify critical hunting decisions in-game.
     </p>
-
   </main>
 
   <footer>
@@ -151,22 +99,10 @@
   </footer>
 
   <dialog id="detail">
-
-    <button
-      id="close"
-      class="close"
-      type="button"
-      aria-label="Close creature details"
-    >
-      ×
-    </button>
-
+    <button id="close" class="close" type="button" aria-label="Close creature details">×</button>
     <div id="detail-content"></div>
-
   </dialog>
 
-  <script src="./app.js?v=9"></script>
-
+  <script src="./app.js?v=10"></script>
 </body>
-
 </html>
