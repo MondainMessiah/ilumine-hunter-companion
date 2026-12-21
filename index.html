@@ -1,24 +1,24 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
 
   <meta
     name="viewport"
-    content="width=device-width, initial-scale=1"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
   >
 
-  <meta
-    name="theme-color"
-    content="#11151b"
-  >
+  <meta name="theme-color" content="#11151b">
 
   <meta
     name="description"
-    content="Ilumine Hunter Companion - Search Tibia creatures and bosses, compare elemental weaknesses, resistances and immunities, and plan your next hunt."
+    content="Ilumine Hunter Companion - Search Tibia creatures and bosses, discover elemental weaknesses, resistances, immunities and plan your next hunt."
   >
+
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
 
   <link
     rel="manifest"
@@ -27,13 +27,15 @@
 
   <link
     rel="stylesheet"
-    href="./styles.css?v=3"
+    href="./styles.css?v=4"
   >
 
   <title>Ilumine Hunter Companion</title>
 </head>
 
 <body>
+
+  <!-- HEADER -->
 
   <header>
     <div class="sigil">✦</div>
@@ -50,7 +52,10 @@
 
   <main>
 
+    <!-- INTRODUCTION -->
+
     <section class="intro">
+
       <small>KNOW YOUR PREY</small>
 
       <h2>Plan your next hunt.</h2>
@@ -60,7 +65,10 @@
         weaknesses, resistances and immunities, and
         find the best damage type to use.
       </p>
+
     </section>
+
+    <!-- DATABASE STATISTICS -->
 
     <section class="stats">
 
@@ -81,22 +89,41 @@
 
     </section>
 
+    <!-- AUTOMATIC LOADING PROGRESS -->
+
+    <p
+      id="load-progress"
+      class="note"
+      aria-live="polite"
+    >
+      Preparing creature database…
+    </p>
+
+    <!-- SEARCH AND FILTERS -->
+
     <section class="filters">
 
       <input
         id="search"
-        placeholder="Search creatures or bosses…"
         type="search"
+        placeholder="Search creatures or bosses…"
         autocomplete="off"
+        aria-label="Search creatures and bosses"
       >
 
-      <select id="kind">
+      <select
+        id="kind"
+        aria-label="Filter creature type"
+      >
         <option value="all">All entries</option>
         <option value="boss">Bosses</option>
         <option value="creature">Creatures</option>
       </select>
 
-      <select id="element">
+      <select
+        id="element"
+        aria-label="Filter elemental weakness"
+      >
         <option value="all">Any weakness</option>
         <option value="Physical">Physical</option>
         <option value="Fire">Fire</option>
@@ -107,7 +134,10 @@
         <option value="Death">Death</option>
       </select>
 
-      <select id="sort">
+      <select
+        id="sort"
+        aria-label="Sort creatures"
+      >
         <option value="name">Name A–Z</option>
         <option value="hp">Highest HP</option>
         <option value="xp">Highest XP</option>
@@ -115,21 +145,30 @@
 
     </section>
 
+    <!-- ELEMENT LEGEND -->
+
     <div class="legend">
       <span>🟢 Weak</span>
-      <span>🟡 Neutral</span>
       <span>🔴 Resistant</span>
       <span>⚫ Immune</span>
+      <span>⚪ Not listed</span>
     </div>
+
+    <!-- CREATURE DATABASE -->
 
     <section
       id="grid"
       class="grid"
+      aria-live="polite"
     >
+
       <p class="loading">
         Loading creature archive…
       </p>
+
     </section>
+
+    <!-- EMPTY SEARCH RESULTS -->
 
     <p
       id="empty"
@@ -139,26 +178,34 @@
       No matching creatures found.
     </p>
 
+    <!-- INFORMATION -->
+
     <p class="note">
-      Elemental relationships are based on the
-      creature data supplied by TibiaData. Weakness,
-      resistance and immunity categories are not
-      numerical damage percentages. Always verify
-      critical hunting decisions in-game.
+      Creature information is supplied by TibiaData.
+      Elemental relationships describe weaknesses,
+      resistances and immunities. These categories
+      are not numerical damage percentages.
+      Always verify critical hunting decisions in-game.
     </p>
 
   </main>
 
+  <!-- FOOTER -->
+
   <footer>
-    ILUMINE HUNTER COMPANION ·
-    Fan-made, not affiliated with CipSoft
+    ILUMINE HUNTER COMPANION
+    <br>
+    Fan-made project · Not affiliated with CipSoft
   </footer>
+
+  <!-- CREATURE DETAIL WINDOW -->
 
   <dialog id="detail">
 
     <button
       id="close"
       class="close"
+      type="button"
       aria-label="Close creature details"
     >
       ×
@@ -168,8 +215,10 @@
 
   </dialog>
 
-  <!-- Updated JavaScript: cache version 3 -->
-  <script src="./app.js?v=3"></script>
+  <!-- UPDATED AUTOMATIC DATABASE SCRIPT -->
+
+  <script src="./app.js?v=4"></script>
 
 </body>
+
 </html>
