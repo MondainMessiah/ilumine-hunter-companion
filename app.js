@@ -2,7 +2,7 @@
 'use strict';
 
 const API = 'https://api.tibiadata.com/v5';
-const ELEMENTAL_DATA_URL = './data/creatures.json?v=14';
+const ELEMENTAL_DATA_URL = './data/creatures.json?v=15';
 
 const ELEMENT_KEYS = [
   'physical', 'fire', 'earth', 'energy', 'ice', 'holy', 'death'
@@ -110,17 +110,6 @@ function normalizeName(value) {
     .replace(/\s+/g, ' ');
 }
 
-/*
- * Better English plural handling.
- * Examples:
- * Demons -> Demon
- * Bugs -> Bug
- * Inferniarches -> Inferniarch
- * Acolytes -> Acolyte
- * Adepts -> Adept
- * Witches -> Witch
- * Bosses -> Boss
- */
 function singularizeWord(word) {
   if (!word || word.length <= 2) return word;
 
@@ -187,13 +176,11 @@ function findElementalRecord(creature) {
     creature.race
   ].filter(Boolean);
 
-  // Exact match first.
   for (const name of names) {
     const match = elementalData.get(normalizeName(name));
     if (match) return match;
   }
 
-  // Explicit aliases.
   for (const name of names) {
     const alias = ELEMENTAL_ALIASES[normalizeName(name)];
 
@@ -203,7 +190,6 @@ function findElementalRecord(creature) {
     }
   }
 
-  // Try singular forms of every word.
   for (const name of names) {
     for (const candidate of singularNameCandidates(name)) {
       const match = elementalData.get(candidate);
@@ -324,20 +310,59 @@ function bestElementInfo(creature) {
   };
 }
 
+/* COLOURED ELEMENT BOXES */
+
+function elementBoxes(keys, extraClass = '') {
+  if (!keys.length) return '';
+
+  return keys.map(key => {
+    const label = key.charAt(0).toUpperCase() + key.slice(1);
+
+    return `
+      <span class="element-box element-${key} ${extraClass}">
+        ${label}
+      </span>
+    `;
+  }).join('');
+}
+
 function bestElementText(creature) {
   const best = bestElementInfo(creature);
 
   if (!best) {
     return creature.elementalDataMissing
-      ? 'Data unavailable'
-      : 'No effective damage';
+      ? '<span class="element-unavailable">Data unavailable</span>'
+      : '<span class="element-unavailable">No effective damage</span>';
   }
 
-  const names = best.elements.map(key =>
-    key.charAt(0).toUpperCase() + key.slice(1)
+  return `
+    <span class="element-boxes">
+      ${elementBoxes(best.elements)}
+      <span class="element-box element-percentage">
+        ${best.value}%
+      </span>
+    </span>
+  `;
+}
+
+function cardImmunities(creature) {
+  if (!creature.modifiers) {
+    return '<span class="element-unavailable">Data unavailable</span>';
+  }
+
+  const immune = ELEMENT_KEYS.filter(
+    key => modifierValue(creature, key) === 0
   );
 
-  return `${names.join(', ')} (${best.value}%)`;
+  if (!immune.length) {
+    return '<span class="element-none">None</span>';
+  }
+
+  return `
+    <span class="element-boxes">
+      ${elementBoxes(immune, 'immune-box')}
+    </span>
+  `;
 }
 
 function bestCharms(creature) {
@@ -347,16 +372,6 @@ function bestCharms(creature) {
   return best.elements
     .map(key => CHARM_BY_ELEMENT[key])
     .filter(Boolean);
-}
-
-function cardImmunities(creature) {
-  if (!creature.modifiers) return 'Data unavailable';
-
-  const immune = ELEMENT_KEYS
-    .filter(key => modifierValue(creature, key) === 0)
-    .map(key => key.charAt(0).toUpperCase() + key.slice(1));
-
-  return immune.length ? immune.join(', ') : 'None';
 }
 
 function cardCharms(creature) {
@@ -488,8 +503,8 @@ function updateCard(creature) {
       </div>
 
       <div class="best-element">
-        BEST ELEMENT:
-        <b>${esc(bestElementText(creature))}</b>
+        <span class="card-label">BEST ELEMENT:</span>
+        ${bestElementText(creature)}
       </div>
 
       <div class="card-data-line">
@@ -502,7 +517,7 @@ function updateCard(creature) {
 
       <div class="card-data-line">
         <span class="card-label">IMMUNITIES:</span>
-        <span class="card-value immunity-value">${esc(cardImmunities(creature))}</span>
+        ${cardImmunities(creature)}
       </div>
 
       <div class="card-data-line">
@@ -740,6 +755,8 @@ function displayList(values) {
   ).join(', ');
 }
 
+/* DETAIL WINDOW */
+
 function showDetails(creature) {
   const rows = ELEMENT_KEYS.map(key => {
     const value = modifierValue(creature, key);
@@ -770,10 +787,6 @@ function showDetails(creature) {
     ['Location', creature.location]
   ].filter(([, value]) => value != null && value !== '');
 
-  const immunityText = creature.modifiers
-    ? cardImmunities(creature)
-    : 'Data unavailable';
-
   const charmsText = creature.modifiers
     ? (bestCharms(creature).join(', ') || 'No effective charm')
     : 'Data unavailable';
@@ -793,13 +806,17 @@ function showDetails(creature) {
         <small>HIT POINTS</small>
         <b>${fmt(creature.hp)}</b>
       </div>
+
       <div>
         <small>EXPERIENCE</small>
         <b>${fmt(creature.xp)}</b>
       </div>
+
       <div>
         <small>BEST ELEMENT</small>
-        <b>${esc(bestElementText(creature))}</b>
+        <div class="detail-element-boxes">
+          ${bestElementText(creature)}
+        </div>
       </div>
     </div>
 
@@ -820,7 +837,9 @@ function showDetails(creature) {
     </table>
 
     <h3 class="detail-heading">Immunities</h3>
-    <p class="detail-sub">${esc(immunityText)}</p>
+    <div class="detail-immunities">
+      ${cardImmunities(creature)}
+    </div>
 
     <h3 class="detail-heading">Best charms</h3>
     <p class="detail-sub charm-value">${esc(charmsText)}</p>
@@ -913,6 +932,8 @@ async function retryCreature() {
   await openCreature(currentCreature);
 }
 
+/* INITIAL LOAD */
+
 async function load() {
   $('grid').innerHTML =
     '<p class="loading">Loading creature archive…</p>';
@@ -957,6 +978,8 @@ async function load() {
     $('shown').textContent = '—';
   }
 }
+
+/* FILTERS AND BUTTONS */
 
 ['search', 'kind', 'element', 'sort'].forEach(id => {
   $(id).addEventListener(
