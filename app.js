@@ -29,11 +29,7 @@ const fmt = value => value == null || value === '' ? '—' : Number(value).toLoc
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[char]));
 }
 
@@ -155,19 +151,50 @@ function cardTags(creature) {
   return '<span class="tag none">Loading details…</span>';
 }
 
+/* MAIN MENU CREATURE CARD WITH ARTWORK */
+
 function updateCard(creature) {
   const card = [...document.querySelectorAll('.creature')]
     .find(element => element.dataset.race === creature.race);
+
   if (!card) return;
 
+  const artwork = creature.image
+    ? `<img
+         class="creature-art"
+         src="${esc(creature.image)}"
+         alt="${esc(creature.name)}"
+         loading="lazy"
+         onerror="this.style.display='none';this.nextElementSibling.style.display='grid';"
+       >`
+    : '';
+
   card.innerHTML = `
-    <div class="kind">${esc(creature.kind)}</div>
-    <h3>${esc(creature.name)}</h3>
-    <div class="numbers">
-      <div>HIT POINTS<b>${fmt(creature.hp)}</b></div>
-      <div>EXPERIENCE<b>${fmt(creature.xp)}</b></div>
+    <div class="creature-visual">
+      ${artwork}
+      <div class="creature-placeholder"${creature.image ? ' style="display:none"' : ''}>
+        ✦
+      </div>
     </div>
-    <div class="tags">${cardTags(creature)}</div>
+
+    <div class="creature-info">
+      <div class="kind">${esc(creature.kind)}</div>
+      <h3>${esc(creature.name)}</h3>
+
+      <div class="numbers">
+        <div>
+          HIT POINTS
+          <b>${fmt(creature.hp)}</b>
+        </div>
+
+        <div>
+          EXPERIENCE
+          <b>${fmt(creature.xp)}</b>
+        </div>
+      </div>
+
+      <div class="tags">${cardTags(creature)}</div>
+    </div>
   `;
 }
 
