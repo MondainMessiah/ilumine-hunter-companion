@@ -165,7 +165,7 @@ h2 {
   display: flex;
   align-items: center;
   gap: 13px;
-  min-height: 125px;
+  min-height: 150px;
 }
 
 .creature:hover {
@@ -259,23 +259,32 @@ h2 {
   font-size: 11px;
 }
 
-.tags {
+.card-data-line {
   display: flex;
-  gap: 5px;
   flex-wrap: wrap;
-}
-
-.tag {
+  gap: 4px;
+  margin-top: 7px;
   font-size: 10px;
-  padding: 5px 7px;
-  border-radius: 5px;
-  background: #26382e;
-  color: var(--green);
+  line-height: 1.45;
 }
 
-.tag.none {
-  background: #2a3036;
-  color: #b0b7bc;
+.card-label {
+  color: var(--gold);
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+
+.card-value {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.immunity-value {
+  color: var(--red);
+}
+
+.charm-value {
+  color: var(--green);
 }
 
 .loading,
@@ -389,6 +398,10 @@ dialog::backdrop {
 }
 
 .resist {
+  color: var(--red);
+}
+
+.immune {
   color: var(--red);
 }
 
