@@ -19,203 +19,10 @@ const detailCache = new Map();
 const $ = id => document.getElementById(id);
 
 const fmt = n =>
-  n == null || !Number.isFinite(Number(n))
-    ? '—'
-    : Number(n).toLocaleString();
-
-function listFrom(data) {
-  return [
-    data?.creatures?.creature_list,
-    data?.creatures?.creatures,
-    data?.creature_list,
-    data?.creatures,
-    data?.data?.creatures
-  ].find(Array.isArray) || [];
-}
-
-function unwrapCreature(data) {
-  return (
-    data?.creature ||
-    data?.data?.creature ||
-    data?.data ||
-    data
-  );
-}
-
-function getNumber(obj, keys) {
-  for (const key of keys) {
-    const value = obj?.[key];
-
-    if (
-      value !== undefined &&
-      value !== null &&
-      value !== '' &&
-      Number.isFinite(Number(value))
-    ) {
-      return Number(value);
-    }
-  }
-
-  return null;
-}
-
-function getList(obj, keys) {
-  for (const key of keys) {
-    const value = obj?.[key];
-
-    if (Array.isArray(value)) {
-      return value.map(item =>
-        typeof item === 'string'
-          ? item
-          : item?.type || item?.element || item?.name || ''
-      ).filter(Boolean);
-    }
-  }
-
-  return [];
-}
-
-function normaliseElement(value) {
-  const v = String(value).toLowerCase();
-
-  const aliases = {
-    physical: 'Physical',
-    fire: 'Fire',
-    earth: 'Earth',
-    poison: 'Earth',
-    energy: 'Energy',
-    electric: 'Energy',
-    ice: 'Ice',
-    holy: 'Holy',
-    death: 'Death',
-    lifedrain: 'Death'
-  };
-
-  return aliases[v] || null;
-}
-
-function normalizeModifiers(raw) {
-  const result = {};
-
-  if (Array.isArray(raw)) {
-    raw.forEach(item => {
-      const element = normaliseElement(
-        item.type || item.element || item.name
-      );
-
-      const value = getNumber(item, [
-        'value',
-        'percent',
-        'modifier',
-        'percentage'
-      ]);
-
-      if (element && value !== null) {
-        result[element] = value;
-      }
-    });
-  } else if (raw && typeof raw === 'object') {
-    Object.entries(raw).forEach(([key, value]) => {
-      const element = normaliseElement(key);
-
-      const number = typeof value === 'object'
-        ? getNumber(value, [
-            'value',
-            'percent',
-            'modifier',
-            'percentage'
-          ])
-        : Number(value);
-
-      if (
-        element &&
-        number !== null &&
-        Number.isFinite(number)
-      ) {
-        result[element] = number;
-      }
-    });
-  }
-
-  return result;
-}
-
-function normalize(data) {
-  const x = unwrapCreature(data);
-
-  const name = x.name || x.race || 'Unknown';
-
-  return {
-    name,
-    race: x.race || name,
-    kind: x.type || x.category || 'Creature',
-
-    hp: getNumber(x, [
-      'hitpoints',
-      'hit_points',
-      'health',
-      'hp'
-    ]),
-
-    xp: getNumber(x, [
-      'experience',
-      'exp',
-      'experience_points'
-    ]),
-
-    mods: normalizeModifiers(
-      x.elements ||
-      x.elemental_modifiers ||
-      x.resistances ||
-      {}
-    ),
-
-    weak: getList(x, [
-      'weak',
-      'weaknesses',
-      'weak_to'
-    ]),
-
-    strong: getList(x, [
-      'strong',
-      'resistant',
-      'resistances'
-    ]),
-
-    immune: getList(x, [
-      'immune',
-      'immunities'
-    ]),
-
-    loaded: false,
-    raw: x
-  };
-}
-
-function getModifier(creature, element) {
-  return creature.mods?.[element] ?? null;
-}
-
-function weaknessList(creature) {
-  return creature.weak
-    .map(normaliseElement)
-    .filter(Boolean);
-}
-
-function bestElement(creature) {
-  const weak = weaknessList(creature);
-
-  if (weak.length) return weak[0];
-
-  const numeric = Object.entries(creature.mods || {})
-    .filter(([, value]) => value > 100)
-    .sort((a, b) => b[1] - a[1]);
-
-  return numeric[0]?.[0] || null;
-}
+  n == null ? '—' : Number(n).toLocaleString();
 
 function esc(value) {
-  return String(value).replace(/[&<>"']/g, c => ({
+  return String(value ?? '').replace(/[&<>"']/g, c => ({
     '&': '&amp;',
     '<': '&lt;',
     '>': '&gt;',
@@ -224,16 +31,116 @@ function esc(value) {
   }[c]));
 }
 
+function unwrapCreature(data) {
+  return data?.creature || data?.data?.creature || data;
+}
+
+function listFrom(data) {
+  return (
+    data?.creatures?.creature_list ||
+    data?.creatures?.creatures ||
+    data?.creature_list ||
+    data?.data?.creatures ||
+    []
+  );
+}
+
+function normalize(data) {
+  const x = unwrapCreature(data);
+
+  return {
+    name: x.name || x.race || 'Unknown',
+    race: x.race || x.name || '',
+
+    kind: x.type || x.category || 'Creature',
+
+    hp: x.hitpoints ?? null,
+    xp: x.experience_points ?? null,
+
+    description: x.description || '',
+    behaviour: x.behaviour || '',
+
+    weak: Array.isArray(x.weakness)
+      ? x.weakness
+      : [],
+
+    strong: Array.isArray(x.strong)
+      ? x.strong
+      : [],
+
+    immune: Array.isArray(x.immune)
+      ? x.immune
+      : [],
+
+    loot: Array.isArray(x.loot_list)
+      ? x.loot_list
+      : [],
+
+    image: x.image_url || '',
+
+    healed: x.healed ?? null,
+    paralysable: x.be_paralysed ?? null,
+    summonable: x.be_summoned ?? null,
+    convincible: x.be_convinced ?? null,
+    seesInvisible: x.see_invisible ?? null,
+
+    loaded: false
+  };
+}
+
+function elementName(value) {
+  const aliases = {
+    physical: 'Physical',
+    fire: 'Fire',
+    earth: 'Earth',
+    poison: 'Earth',
+    energy: 'Energy',
+    ice: 'Ice',
+    holy: 'Holy',
+    death: 'Death',
+    lifedrain: 'Death'
+  };
+
+  return aliases[String(value).toLowerCase()] || null;
+}
+
+function elementStatus(creature, element) {
+  const key = element.toLowerCase();
+
+  if (creature.weak.some(v =>
+    String(v).toLowerCase() === key
+  )) return 'Weak';
+
+  if (creature.strong.some(v =>
+    String(v).toLowerCase() === key
+  )) return 'Resistant';
+
+  if (creature.immune.some(v =>
+    String(v).toLowerCase() === key
+  )) return 'Immune';
+
+  return 'Not listed';
+}
+
+function bestElement(creature) {
+  return creature.weak
+    .map(elementName)
+    .filter(Boolean)[0] || 'Unknown';
+}
+
 // SEARCH AND FILTERS
 
 function render() {
-  const q = $('search').value.toLowerCase().trim();
+  const query = $('search').value
+    .toLowerCase()
+    .trim();
+
   const kind = $('kind').value;
   const element = $('element').value;
   const sort = $('sort').value;
 
   let results = creatures.filter(c =>
-    c.name.toLowerCase().includes(q)
+    c.name.toLowerCase().includes(query)
   );
 
   if (kind === 'boss') {
@@ -252,14 +159,11 @@ function render() {
 
   if (element !== 'all') {
     results = results.filter(c => {
-      const value = getModifier(c, element);
+      const key = element.toLowerCase();
 
-      return (
-        (value !== null && value > 100) ||
-        c.weak.some(w =>
-          normaliseElement(w) === element
-        );
-      });
+      return c.weak.some(v =>
+        String(v).toLowerCase() === key
+      );
     });
   }
 
@@ -275,7 +179,8 @@ function render() {
     return a.name.localeCompare(b.name);
   });
 
-  $('shown').textContent = results.length.toLocaleString();
+  $('shown').textContent =
+    results.length.toLocaleString();
 
   $('grid').innerHTML = '';
   $('empty').hidden = !!results.length;
@@ -290,11 +195,9 @@ function render() {
     const card = document.createElement('article');
     card.className = 'creature';
 
-    const weak = weaknessList(creature);
-
-    const tags = weak.length
-      ? weak.slice(0, 3).map(e =>
-          `<span class="tag">${esc(e)} weakness</span>`
+    const tags = creature.weak.length
+      ? creature.weak.slice(0, 3).map(value =>
+          `<span class="tag">${esc(value)} weakness</span>`
         ).join('')
       : '<span class="tag none">Tap to load details</span>';
 
@@ -326,58 +229,52 @@ function render() {
   });
 }
 
-// LOAD INDIVIDUAL CREATURE DETAILS
+// FETCH INDIVIDUAL CREATURE
 
 async function fetchCreature(creature) {
   const race = creature.race || creature.name;
+  const key = race.toLowerCase();
 
-  const cacheKey = race.toLowerCase();
-
-  if (detailCache.has(cacheKey)) {
-    return detailCache.get(cacheKey);
+  if (detailCache.has(key)) {
+    return detailCache.get(key);
   }
 
-  const url =
-    API + '/creature/' + encodeURIComponent(race);
-
-  const response = await fetch(url);
+  const response = await fetch(
+    API + '/creature/' + encodeURIComponent(race)
+  );
 
   if (!response.ok) {
     throw new Error(
-      'Creature request failed: HTTP ' + response.status
+      'Creature API returned HTTP ' + response.status
     );
   }
 
   const data = await response.json();
 
+  if (data?.information?.status?.http_code !== 200) {
+    throw new Error('Creature details were not available.');
+  }
+
   const details = normalize(data);
 
   if (details.name === 'Unknown') {
-    throw new Error(
-      'The creature details could not be identified.'
-    );
+    throw new Error('Could not identify creature details.');
   }
 
-  detailCache.set(cacheKey, details);
+  detailCache.set(key, details);
 
   return details;
 }
 
-// DETAIL WINDOW
+// OPEN CREATURE DETAILS
 
 async function openCreature(creature) {
   currentCreature = creature;
 
   $('detail-content').innerHTML = `
     <div class="kind">CREATURE DETAILS</div>
-
-    <h2 class="detail-title">
-      ${esc(creature.name)}
-    </h2>
-
-    <p class="detail-sub">
-      Loading creature information…
-    </p>
+    <h2 class="detail-title">${esc(creature.name)}</h2>
+    <p class="detail-sub">Loading creature information…</p>
   `;
 
   $('detail').showModal();
@@ -403,18 +300,11 @@ async function openCreature(creature) {
       $('detail').open
     ) {
       $('detail-content').innerHTML = `
-        <h2 class="detail-title">
-          ${esc(creature.name)}
-        </h2>
-
+        <h2 class="detail-title">${esc(creature.name)}</h2>
         <p class="detail-sub">
-          Could not load detailed creature information.
+          Could not load creature information.
         </p>
-
-        <p class="detail-sub">
-          ${esc(error.message)}
-        </p>
-
+        <p class="detail-sub">${esc(error.message)}</p>
         <button class="close" onclick="retryCreature()">
           Retry
         </button>
@@ -426,27 +316,26 @@ async function openCreature(creature) {
 async function retryCreature() {
   if (!currentCreature) return;
 
-  detailCache.delete(
-    (currentCreature.race || currentCreature.name).toLowerCase()
-  );
+  const key = (
+    currentCreature.race || currentCreature.name
+  ).toLowerCase();
+
+  detailCache.delete(key);
 
   await openCreature(currentCreature);
 }
 
-function showDetails(creature) {
-  const rows = ELEMENTS.map(element => {
-    const value = getModifier(creature, element);
+// DISPLAY DETAILS
 
-    let status = 'Not listed';
+function showDetails(c) {
+  const rows = ELEMENTS.map(element => {
+    const status = elementStatus(c, element);
+
     let cls = '';
 
-    if (value !== null) {
-      status = value + '%';
-
-      if (value > 100) cls = 'weak';
-      else if (value < 100) cls = 'resist';
-      else cls = 'neutral';
-    }
+    if (status === 'Weak') cls = 'weak';
+    if (status === 'Resistant') cls = 'resist';
+    if (status === 'Immune') cls = 'immune';
 
     return `
       <tr>
@@ -456,81 +345,86 @@ function showDetails(creature) {
     `;
   }).join('');
 
-  const weak = creature.weak.length
-    ? creature.weak.map(esc).join(', ')
-    : 'Not listed';
+  const list = values =>
+    values.length
+      ? values.map(v => esc(v)).join(', ')
+      : 'Not listed';
 
-  const strong = creature.strong.length
-    ? creature.strong.map(esc).join(', ')
-    : 'Not listed';
+  const behaviour = c.behaviour
+    ? `<h3 class="detail-heading">Behaviour</h3>
+       <p class="detail-sub">${esc(c.behaviour)}</p>`
+    : '';
 
-  const immune = creature.immune.length
-    ? creature.immune.map(esc).join(', ')
-    : 'Not listed';
+  const description = c.description
+    ? `<h3 class="detail-heading">Description</h3>
+       <p class="detail-sub">${esc(c.description)}</p>`
+    : '';
+
+  const loot = c.loot.length
+    ? `<h3 class="detail-heading">Loot</h3>
+       <p class="detail-sub">${list(c.loot)}</p>`
+    : '';
+
+  const image = c.image
+    ? `<img src="${esc(c.image)}"
+         alt="${esc(c.name)}"
+         style="max-width:100px;max-height:100px;object-fit:contain">`
+    : '';
 
   $('detail-content').innerHTML = `
-    <div class="kind">${esc(creature.kind)}</div>
+    <div class="kind">CREATURE</div>
 
-    <h2 class="detail-title">
-      ${esc(creature.name)}
-    </h2>
+    ${image}
+
+    <h2 class="detail-title">${esc(c.name)}</h2>
 
     <p class="detail-sub">
-      Creature information from TibiaData
+      Creature information from TibiaData v5
     </p>
 
     <div class="detail-stats">
       <div>
         <small>HIT POINTS</small>
-        <b>${fmt(creature.hp)}</b>
+        <b>${fmt(c.hp)}</b>
       </div>
 
       <div>
         <small>EXPERIENCE</small>
-        <b>${fmt(creature.xp)}</b>
+        <b>${fmt(c.xp)}</b>
       </div>
 
       <div>
         <small>BEST ELEMENT</small>
-        <b>${esc(bestElement(creature) || 'Unknown')}</b>
+        <b>${esc(bestElement(c))}</b>
       </div>
     </div>
 
-    <h3 class="detail-heading">
-      Elemental modifiers
-    </h3>
+    <h3 class="detail-heading">Damage relationships</h3>
 
-    <table class="mods">
-      ${rows}
-    </table>
+    <table class="mods">${rows}</table>
 
-    <h3 class="detail-heading">
-      Weaknesses
-    </h3>
+    <h3 class="detail-heading">Weak against</h3>
+    <p class="detail-sub">${list(c.weak)}</p>
 
-    <p class="detail-sub">${weak}</p>
+    <h3 class="detail-heading">Strong against</h3>
+    <p class="detail-sub">${list(c.strong)}</p>
 
-    <h3 class="detail-heading">
-      Resistances
-    </h3>
+    <h3 class="detail-heading">Immune to</h3>
+    <p class="detail-sub">${list(c.immune)}</p>
 
-    <p class="detail-sub">${strong}</p>
-
-    <h3 class="detail-heading">
-      Immunities
-    </h3>
-
-    <p class="detail-sub">${immune}</p>
+    ${behaviour}
+    ${description}
+    ${loot}
 
     <p class="detail-sub">
-      Not listed means the API did not provide that
-      information. No damage percentages have been
-      assumed or invented.
+      The API supplies weakness, resistance and immunity
+      categories. These are not numerical damage percentages.
+      Not listed means no relationship was supplied.
     </p>
   `;
 }
 
-// INITIAL LOAD
+// LOAD CREATURE LIST
 
 async function load() {
   $('grid').innerHTML =
@@ -546,13 +440,10 @@ async function load() {
     }
 
     const data = await response.json();
-
     const list = listFrom(data);
 
-    if (!list.length) {
-      throw new Error(
-        'No creature list was found in the API response.'
-      );
+    if (!Array.isArray(list) || !list.length) {
+      throw new Error('No creature list found.');
     }
 
     creatures = list
@@ -567,11 +458,9 @@ async function load() {
   } catch (error) {
     $('grid').innerHTML = `
       <p class="loading">
-        Could not load live creature data.
+        Could not load creature data.
         <br><br>
         ${esc(error.message)}
-        <br><br>
-        Check your connection and try again.
       </p>
     `;
 
@@ -580,7 +469,7 @@ async function load() {
   }
 }
 
-// CONTROL EVENTS
+// EVENTS
 
 ['search', 'kind', 'element', 'sort'].forEach(id => {
   $(id).addEventListener(
@@ -589,10 +478,8 @@ async function load() {
   );
 });
 
-// Optional refresh button
 $('refresh')?.addEventListener('click', load);
 
-// Dialog controls
 $('close').addEventListener('click', () => {
   $('detail').close();
 });
@@ -603,7 +490,7 @@ $('detail').addEventListener('click', event => {
   }
 });
 
-// START APP
+// START
 
 load();
 
