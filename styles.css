@@ -247,6 +247,18 @@ h2 {
   margin: 9px 0;
 }
 
+.best-element {
+  margin: 8px 0;
+  color: var(--gold);
+  font-size: 10px;
+  letter-spacing: .5px;
+}
+
+.best-element b {
+  color: var(--green);
+  font-size: 11px;
+}
+
 .tags {
   display: flex;
   gap: 5px;
@@ -348,7 +360,6 @@ dialog::backdrop {
 .detail-sub {
   color: var(--muted);
   font-size: 12px;
-  line-height: 1.6;
 }
 
 .detail-heading {
@@ -382,83 +393,6 @@ dialog::backdrop {
 }
 
 .neutral {
-  color: var(--gold);
-}
-
-/* ELEMENTAL DAMAGE PERCENTAGES */
-
-.elemental-panel {
-  display: grid;
-  gap: 13px;
-  margin: 14px 0 20px;
-  padding: 14px;
-  background: #202832;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
-
-.element-row {
-  display: grid;
-  grid-template-columns: 68px minmax(50px, 1fr) 75px;
-  align-items: center;
-  gap: 9px;
-}
-
-.element-name {
-  font-size: 11px;
-  color: var(--text);
-}
-
-.element-track {
-  height: 9px;
-  border-radius: 20px;
-  overflow: hidden;
-  background: #11171d;
-}
-
-.element-fill {
-  display: block;
-  height: 100%;
-  border-radius: 20px;
-}
-
-.element-fill.weak {
-  background: #65c98a;
-}
-
-.element-fill.resist {
-  background: #df7770;
-}
-
-.element-fill.neutral {
-  background: #d7b16b;
-}
-
-.element-fill.unknown {
-  width: 0;
-}
-
-.element-value {
-  text-align: right;
-  font-size: 12px;
-}
-
-.element-description {
-  grid-column: 2 / 4;
-  color: var(--muted);
-  font-size: 9px;
-  margin-top: -6px;
-}
-
-.element-value.weak {
-  color: var(--green);
-}
-
-.element-value.resist {
-  color: var(--red);
-}
-
-.element-value.neutral {
   color: var(--gold);
 }
 
@@ -528,14 +462,5 @@ dialog::backdrop {
 
   .creature-info .numbers {
     font-size: 9px;
-  }
-
-  .element-row {
-    grid-template-columns: 60px minmax(35px, 1fr) 70px;
-    gap: 6px;
-  }
-
-  .element-name {
-    font-size: 10px;
   }
 }
