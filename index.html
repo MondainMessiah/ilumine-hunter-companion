@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11151b"><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="styles.css">
+<title>Ilumine Hunter Companion</title></head>
+<body>
+<header><div class="sigil">✦</div><div><small>UNOFFICIAL TIBIA COMPANION</small><h1>Ilumine <span>Hunter Companion</span></h1></div></header>
+<main><section class="intro"><small>KNOW YOUR PREY</small><h2>Plan your next hunt.</h2><p>Search creatures and bosses, compare elemental damage modifiers and find the best damage type to use.</p></section>
+<section class="stats"><div><small>CREATURES LOADED</small><b id="count">—</b></div><div><small>RESULTS</small><b id="shown">—</b></div><div><small>DATA</small><b class="gold">TibiaData API</b></div></section>
+<section class="filters"><input id="search" placeholder="Search creatures or bosses…" type="search"><select id="kind"><option value="all">All entries</option><option value="boss">Bosses</option><option value="creature">Creatures</option></select><select id="element"><option value="all">Any weakness</option><option>Physical</option><option>Fire</option><option>Earth</option><option>Energy</option><option>Ice</option><option>Holy</option><option>Death</option></select><select id="sort"><option value="name">Name A–Z</option><option value="hp">Highest HP</option><option value="xp">Highest XP</option></select></section>
+<div class="legend"> <span>🟢 Weak (&gt;100%)</span><span>🟡 Neutral (100%)</span><span>🔴 Resistant (&lt;100%)</span><span>⚫ Immune (0%)</span></div>
+<section id="grid" class="grid"><p class="loading">Loading creature archive…</p></section><p id="empty" class="empty" hidden>No matching creatures found.</p>
+<p class="note">Damage modifiers are percentages: 100% is neutral, above 100% means extra damage, below 100% means resistance, and 0% means immunity. Creature data availability and field formats can vary by API version; verify critical hunt decisions in-game.</p>
+</main><footer>ILUMINE HUNTER COMPANION · Fan-made, not affiliated with CipSoft</footer>
+<dialog id="detail"><button id="close" class="close">×</button><div id="detail-content"></div></dialog>
+<script src="app.js"></script></body></html>

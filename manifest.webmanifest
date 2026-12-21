@@ -1,0 +1,10 @@
+{
+  "name": "Ilumine Hunter Companion",
+  "short_name": "Ilumine Hunter",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#101419",
+  "theme_color": "#11151b",
+  "description": "Tibia creature and elemental weakness reference",
+  "icons": []
+}
