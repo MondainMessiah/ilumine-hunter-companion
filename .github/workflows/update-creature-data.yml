@@ -1,0 +1,42 @@
+
+name: Update Tibia creature data
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1"
+
+permissions:
+  contents: write
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install TibiaWikiSQL
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install tibiawikisql
+
+      - name: Generate TibiaWiki database
+        run: |
+          python -m tibiawikisql generate --skip-images
+
+      - name: Export creature modifiers
+        run: |
+          python scripts/export_creatures.py
+
+      - name: Commit updated creature data
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Update creature elemental data"
+          file_pattern: "data/creatures.json"
