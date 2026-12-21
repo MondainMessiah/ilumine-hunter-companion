@@ -4,13 +4,19 @@
 /*
  * Ilumine Hunter Companion
  * Creature data source: official TibiaData API v5.
- *
- * Elemental relationships are displayed only when the API supplies them.
- * Missing values are shown as "Not listed".
  */
 
 const API = 'https://api.tibiadata.com/v5';
 const ELEMENTS = ['Physical', 'Fire', 'Earth', 'Energy', 'Ice', 'Holy', 'Death'];
+const CHARM_BY_ELEMENT = {
+  physical: 'Wound',
+  fire: 'Enflame',
+  earth: 'Poison',
+  energy: 'Zap',
+  ice: 'Freeze',
+  holy: 'Divine Wrath',
+  death: 'Curse'
+};
 const PAGE_SIZE = 30;
 const CONCURRENCY = 3;
 
@@ -107,6 +113,34 @@ function bestElement(creature) {
     : 'Unknown';
 }
 
+function bestCharms(creature) {
+  const immune = new Set(creature.immune.map(normalizedElement));
+
+  return [...new Set(creature.weak
+    .filter(element => !immune.has(normalizedElement(element)))
+    .map(element => CHARM_BY_ELEMENT[normalizedElement(element)])
+    .filter(Boolean))];
+}
+
+function cardImmunities(creature) {
+  if (!creature.loaded) {
+    return creature.loadError ? 'Unavailable' : 'Loading…';
+  }
+
+  return creature.immune.length
+    ? creature.immune.join(', ')
+    : 'None listed';
+}
+
+function cardCharms(creature) {
+  if (!creature.loaded) {
+    return creature.loadError ? 'Unavailable' : 'Loading…';
+  }
+
+  const charms = bestCharms(creature);
+  return charms.length ? charms.join(', ') : 'No clear elemental charm';
+}
+
 async function fetchJson(url) {
   const response = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -141,17 +175,7 @@ async function fetchCreature(creature) {
   }
 }
 
-function cardTags(creature) {
-  if (creature.weak.length) {
-    return creature.weak.slice(0, 3)
-      .map(value => `<span class="tag">${esc(value)} weakness</span>`).join('');
-  }
-  if (creature.loaded) return '<span class="tag none">No weakness listed</span>';
-  if (creature.loadError) return '<span class="tag none">Details unavailable</span>';
-  return '<span class="tag none">Loading details…</span>';
-}
-
-/* MAIN MENU CREATURE CARD WITH ARTWORK AND BEST ELEMENT */
+/* MAIN MENU CREATURE CARD */
 
 function updateCard(creature) {
   const card = [...document.querySelectorAll('.creature')]
@@ -197,7 +221,15 @@ function updateCard(creature) {
         BEST ELEMENT: <b>${esc(bestElement(creature))}</b>
       </div>
 
-      <div class="tags">${cardTags(creature)}</div>
+      <div class="card-data-line">
+        <span class="card-label">IMMUNITIES:</span>
+        <span class="card-value immunity-value">${esc(cardImmunities(creature))}</span>
+      </div>
+
+      <div class="card-data-line">
+        <span class="card-label">BEST CHARMS:</span>
+        <span class="card-value charm-value">${esc(cardCharms(creature))}</span>
+      </div>
     </div>
   `;
 }
@@ -402,6 +434,9 @@ function showDetails(creature) {
 
     <h3 class="detail-heading">Immune to</h3>
     <p class="detail-sub">${displayList(creature.immune)}</p>
+
+    <h3 class="detail-heading">Best charms</h3>
+    <p class="detail-sub">${esc(bestCharms(creature).join(', ') || 'No clear elemental charm')}</p>
 
     ${extraRows.length ? `<h3 class="detail-heading">Additional information</h3>
       <p class="detail-sub">${extraRows.map(([label, value]) => `<b>${esc(label)}:</b> ${esc(Array.isArray(value) ? value.join(', ') : value)}`).join('<br>')}</p>` : ''}
