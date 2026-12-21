@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -14,7 +13,7 @@
 
   <meta
     name="description"
-    content="Ilumine Hunter Companion - Search Tibia creatures and bosses, discover their best elements, immunities and recommended charms."
+    content="Ilumine Hunter Companion - Search Tibia creatures and bosses, compare elemental damage percentages, discover immunities and recommended charms."
   >
 
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -22,7 +21,7 @@
 
   <link rel="manifest" href="./manifest.webmanifest">
 
-  <link rel="stylesheet" href="./styles.css?v=8">
+  <link rel="stylesheet" href="./styles.css?v=9">
 
   <title>Ilumine Hunter Companion</title>
 </head>
@@ -50,9 +49,9 @@
       <h2>Plan your next hunt.</h2>
 
       <p>
-        Search creatures and bosses, discover their best
-        damage element, check every immunity and find
-        the recommended charms for your hunt.
+        Search creatures and bosses, compare all seven
+        elemental damage percentages, check immunities
+        and find the best charms for your hunt.
       </p>
     </section>
 
@@ -70,7 +69,7 @@
 
       <div>
         <small>DATA</small>
-        <b class="gold">TibiaData API</b>
+        <b class="gold">TibiaWiki + TibiaData</b>
       </div>
 
     </section>
@@ -119,10 +118,10 @@
     </section>
 
     <div class="legend">
-      <span>🟢 Weak</span>
-      <span>🔴 Resistant</span>
-      <span>⚫ Immune</span>
-      <span>⚪ Not listed</span>
+      <span>🟢 Weak: above 100%</span>
+      <span>🟡 Normal: 100%</span>
+      <span>🔴 Resistant: below 100%</span>
+      <span>⚫ Immune: 0%</span>
     </div>
 
     <section id="grid" class="grid" aria-live="polite">
@@ -137,9 +136,9 @@
 
     <p class="note">
       Creature information is supplied by TibiaData.
-      Elemental relationships describe weaknesses,
-      resistances and immunities. These categories
-      are not numerical damage percentages.
+      Elemental damage percentages are supplied by the
+      local TibiaWiki creature database. Best charms are
+      selected from the highest available damage percentage.
       Always verify critical hunting decisions in-game.
     </p>
 
@@ -166,7 +165,7 @@
 
   </dialog>
 
-  <script src="./app.js?v=8"></script>
+  <script src="./app.js?v=9"></script>
 
 </body>
 
