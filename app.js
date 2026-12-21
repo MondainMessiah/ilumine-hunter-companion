@@ -1,14 +1,8 @@
 
 'use strict';
 
-/*
- * Ilumine Hunter Companion
- * Creature details: TibiaData API v5
- * Elemental percentages: data/creatures.json
- */
-
 const API = 'https://api.tibiadata.com/v5';
-const ELEMENTAL_DATA_URL = './data/creatures.json?v=13';
+const ELEMENTAL_DATA_URL = './data/creatures.json?v=14';
 
 const ELEMENT_KEYS = [
   'physical', 'fire', 'earth', 'energy', 'ice', 'holy', 'death'
@@ -116,14 +110,31 @@ function normalizeName(value) {
     .replace(/\s+/g, ' ');
 }
 
+/*
+ * Better English plural handling.
+ * Examples:
+ * Demons -> Demon
+ * Bugs -> Bug
+ * Inferniarches -> Inferniarch
+ * Acolytes -> Acolyte
+ * Adepts -> Adept
+ * Witches -> Witch
+ * Bosses -> Boss
+ */
 function singularizeWord(word) {
-  if (word.length <= 2) return word;
+  if (!word || word.length <= 2) return word;
 
-  if (word.endsWith('ies')) {
+  if (word.endsWith('ies') && word.length > 3) {
     return word.slice(0, -3) + 'y';
   }
 
-  if (word.endsWith('ses')) {
+  if (
+    word.endsWith('ches') ||
+    word.endsWith('shes') ||
+    word.endsWith('sses') ||
+    word.endsWith('xes') ||
+    word.endsWith('zes')
+  ) {
     return word.slice(0, -2);
   }
 
@@ -134,15 +145,28 @@ function singularizeWord(word) {
   return word;
 }
 
+function singularizeCreatureName(value) {
+  const normalized = normalizeName(value);
+
+  if (!normalized) return String(value || '');
+
+  return normalized
+    .split(' ')
+    .map(singularizeWord)
+    .join(' ')
+    .replace(/\b\w/g, letter => letter.toUpperCase());
+}
+
 function singularNameCandidates(value) {
   const name = normalizeName(value);
   if (!name) return [];
 
   const words = name.split(' ');
-  const singularWords = words.map(singularizeWord);
   const candidates = [];
 
-  candidates.push(singularWords.join(' '));
+  candidates.push(
+    words.map(singularizeWord).join(' ')
+  );
 
   words.forEach((word, index) => {
     const singular = singularizeWord(word);
@@ -154,8 +178,7 @@ function singularNameCandidates(value) {
     }
   });
 
-  return [...new Set(candidates)]
-    .filter(candidate => candidate && candidate !== name);
+  return [...new Set(candidates)].filter(Boolean);
 }
 
 function findElementalRecord(creature) {
@@ -164,13 +187,13 @@ function findElementalRecord(creature) {
     creature.race
   ].filter(Boolean);
 
-  // 1. Exact matches.
+  // Exact match first.
   for (const name of names) {
-    const exact = elementalData.get(normalizeName(name));
-    if (exact) return exact;
+    const match = elementalData.get(normalizeName(name));
+    if (match) return match;
   }
 
-  // 2. Explicit verified aliases.
+  // Explicit aliases.
   for (const name of names) {
     const alias = ELEMENTAL_ALIASES[normalizeName(name)];
 
@@ -180,7 +203,7 @@ function findElementalRecord(creature) {
     }
   }
 
-  // 3. Singular forms of individual words.
+  // Try singular forms of every word.
   for (const name of names) {
     for (const candidate of singularNameCandidates(name)) {
       const match = elementalData.get(candidate);
@@ -193,11 +216,12 @@ function findElementalRecord(creature) {
 
 function normalize(data) {
   const x = unwrapCreature(data) || {};
-  const name = x.name || x.race || x.creature_name || 'Unknown';
+  const originalName =
+    x.name || x.race || x.creature_name || 'Unknown';
 
   return {
-    name,
-    race: x.race || x.name || x.creature_name || name,
+    name: singularizeCreatureName(originalName),
+    race: x.race || x.name || x.creature_name || originalName,
     kind: x.type || x.category || x.creature_type || 'Creature',
     hp: x.hitpoints ?? x.hit_points ?? x.hp ?? null,
     xp: x.experience_points ?? x.experience ?? x.xp ?? null,
@@ -259,16 +283,10 @@ async function loadElementalData() {
   });
 }
 
-function normalizedElement(value) {
-  return String(value || '').trim().toLowerCase();
-}
-
 function modifierValue(creature, element) {
   if (!creature.modifiers) return null;
 
-  const value = Number(
-    creature.modifiers[normalizedElement(element)]
-  );
+  const value = Number(creature.modifiers[element]);
 
   return Number.isFinite(value) ? value : null;
 }
@@ -358,13 +376,15 @@ function damageChips(creature) {
 
   return ELEMENT_KEYS.map(key => {
     const value = modifierValue(creature, key);
-    const label = SHORT_ELEMENT[key];
     const cls = modifierClass(value);
     const display = value === null ? '—' : `${value}%`;
 
     return `
-      <span class="damage-chip ${cls}" title="${key}: ${display}">
-        ${label} ${display}
+      <span
+        class="damage-chip element-${key} ${cls}"
+        title="${key}: ${display}"
+      >
+        ${SHORT_ELEMENT[key]} ${display}
       </span>
     `;
   }).join('');
@@ -547,8 +567,7 @@ function updateProgress() {
   ).length;
 
   if ($('count')) {
-    $('count').textContent =
-      creatures.length.toLocaleString();
+    $('count').textContent = creatures.length.toLocaleString();
   }
 
   const progress = $('load-progress');
@@ -628,11 +647,9 @@ function observeMore(sentinel, total) {
       }
     };
 
-    window.addEventListener(
-      'scroll',
-      scrollFallback,
-      { passive: true }
-    );
+    window.addEventListener('scroll', scrollFallback, {
+      passive: true
+    });
 
     return;
   }
@@ -662,9 +679,7 @@ function render() {
 
   const results = filteredCreatures();
 
-  $('shown').textContent =
-    results.length.toLocaleString();
-
+  $('shown').textContent = results.length.toLocaleString();
   $('grid').innerHTML = '';
   $('empty').hidden = !!results.length;
 
@@ -682,10 +697,7 @@ function render() {
     card.className = 'creature';
     card.dataset.race = creature.race;
 
-    card.addEventListener(
-      'click',
-      () => openCreature(creature)
-    );
+    card.addEventListener('click', () => openCreature(creature));
 
     $('grid').appendChild(card);
     updateCard(creature);
@@ -696,8 +708,7 @@ function render() {
 
     sentinel.id = 'load-more-sentinel';
     sentinel.className = 'loading';
-    sentinel.textContent =
-      'Scroll down to load more creatures…';
+    sentinel.textContent = 'Scroll down to load more creatures…';
 
     $('grid').appendChild(sentinel);
     observeMore(sentinel, results.length);
@@ -705,16 +716,13 @@ function render() {
     const finished = document.createElement('p');
 
     finished.className = 'loading';
-    finished.textContent =
-      'All matching creatures displayed.';
+    finished.textContent = 'All matching creatures displayed.';
 
     $('grid').appendChild(finished);
   }
 
   loadDetailsBatch(
-    visible.filter(
-      creature => !creature.loaded && !creature.loading
-    )
+    visible.filter(creature => !creature.loaded && !creature.loading)
   );
 
   updateProgress();
@@ -736,16 +744,12 @@ function showDetails(creature) {
   const rows = ELEMENT_KEYS.map(key => {
     const value = modifierValue(creature, key);
     const cls = modifierClass(value);
-
-    const label =
-      key.charAt(0).toUpperCase() + key.slice(1);
-
-    const display =
-      value === null ? 'Data unavailable' : `${value}%`;
+    const label = key.charAt(0).toUpperCase() + key.slice(1);
+    const display = value === null ? 'Data unavailable' : `${value}%`;
 
     return `
       <tr>
-        <td>${label}</td>
+        <td class="element-${key}">${label}</td>
         <td class="${cls}">${display}</td>
       </tr>
     `;
@@ -776,7 +780,6 @@ function showDetails(creature) {
 
   $('detail-content').innerHTML = `
     <div class="kind">${esc(creature.kind || 'CREATURE')}</div>
-
     ${image}
 
     <h2 class="detail-title">${esc(creature.name)}</h2>
@@ -790,12 +793,10 @@ function showDetails(creature) {
         <small>HIT POINTS</small>
         <b>${fmt(creature.hp)}</b>
       </div>
-
       <div>
         <small>EXPERIENCE</small>
         <b>${fmt(creature.xp)}</b>
       </div>
-
       <div>
         <small>BEST ELEMENT</small>
         <b>${esc(bestElementText(creature))}</b>
@@ -822,7 +823,7 @@ function showDetails(creature) {
     <p class="detail-sub">${esc(immunityText)}</p>
 
     <h3 class="detail-heading">Best charms</h3>
-    <p class="detail-sub">${esc(charmsText)}</p>
+    <p class="detail-sub charm-value">${esc(charmsText)}</p>
 
     ${creature.weak.length ? `
       <h3 class="detail-heading">TibiaData weakness notes</h3>
@@ -886,26 +887,16 @@ async function openCreature(creature) {
     updateCard(creature);
     updateProgress();
 
-    if (
-      currentCreature === creature &&
-      $('detail').open
-    ) {
+    if (currentCreature === creature && $('detail').open) {
       showDetails(creature);
     }
   } catch (error) {
     $('detail-content').innerHTML = `
       <h2 class="detail-title">${esc(creature.name)}</h2>
-
       <p class="detail-sub">
-        Could not load creature information:
-        ${esc(error.message)}
+        Could not load creature information: ${esc(error.message)}
       </p>
-
-      <button
-        class="close"
-        type="button"
-        onclick="retryCreature()"
-      >
+      <button class="close" type="button" onclick="retryCreature()">
         Retry
       </button>
     `;
@@ -940,9 +931,7 @@ async function load() {
     const list = listFrom(data);
 
     if (!list.length) {
-      throw new Error(
-        'The API returned no creature list.'
-      );
+      throw new Error('The API returned no creature list.');
     }
 
     creatures = list
@@ -952,7 +941,6 @@ async function load() {
     creatures.forEach(applyElementalData);
 
     visibleCount = PAGE_SIZE;
-
     render();
     updateProgress();
 
@@ -989,10 +977,7 @@ $('refresh')?.addEventListener('click', () => {
   load();
 });
 
-$('close').addEventListener(
-  'click',
-  () => $('detail').close()
-);
+$('close').addEventListener('click', () => $('detail').close());
 
 $('detail').addEventListener('click', event => {
   if (event.target === $('detail')) {
